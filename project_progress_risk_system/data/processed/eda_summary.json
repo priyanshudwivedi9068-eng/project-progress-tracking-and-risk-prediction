@@ -1,0 +1,59 @@
+{
+  "row_count": 2500,
+  "column_count": 32,
+  "data_source": "synthetic",
+  "missing_values": {},
+  "delay_status_distribution": {
+    "0": 1394,
+    "1": 1106
+  },
+  "delay_rate": 0.4424,
+  "risk_category_distribution": {
+    "Low": 1214,
+    "High": 755,
+    "Medium": 531
+  },
+  "project_type_distribution": {
+    "Software Development": 712,
+    "Data & AI Platform": 459,
+    "Infrastructure & Cloud": 394,
+    "Mobile Application": 362,
+    "Enterprise ERP": 317,
+    "Cybersecurity": 256
+  },
+  "complexity_distribution": {
+    "Medium": 975,
+    "High": 688,
+    "Low": 508,
+    "Critical": 329
+  },
+  "actual_vs_estimated_progress": {
+    "actual_mean": 61.65,
+    "estimated_mean": 53.11,
+    "mean_abs_gap": 8.79
+  },
+  "top_progress_correlations": {
+    "task_completion_rate": 0.9805,
+    "actual_progress": 0.9805,
+    "milestone_completion_rate": 0.9796,
+    "pending_tasks": -0.8764,
+    "overdue_task_ratio": -0.8134,
+    "delayed_milestone_ratio": -0.7957,
+    "deadline_proximity": 0.7927,
+    "time_elapsed_ratio": 0.7891,
+    "budget_utilization": 0.775,
+    "completed_milestones": 0.7598
+  },
+  "top_delay_correlations": {
+    "overdue_task_ratio": 0.5213,
+    "delayed_milestone_ratio": 0.5118,
+    "overdue_tasks": 0.5019,
+    "delayed_milestones": 0.4876,
+    "estimated_progress": -0.4386,
+    "schedule_deviation": 0.4234,
+    "milestone_completion_rate": -0.4183,
+    "pending_tasks": 0.4116,
+    "actual_progress": -0.3857,
+    "task_completion_rate": -0.3857
+  }
+}

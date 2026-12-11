@@ -1,0 +1,79 @@
+{
+  "objective": "Project Progress Estimation",
+  "data_source": "synthetic",
+  "dataset_rows": 2500,
+  "train_rows": 2000,
+  "test_rows": 500,
+  "selected_model": "XGBoost Regressor",
+  "models": {
+    "Random Forest Regressor": {
+      "mae": 2.3754,
+      "rmse": 3.1096,
+      "r2": 0.9899,
+      "cv_r2_mean": 0.9911,
+      "best_params": {
+        "n_estimators": 300,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_depth": null
+      }
+    },
+    "XGBoost Regressor": {
+      "mae": 2.0713,
+      "rmse": 2.6342,
+      "r2": 0.9928,
+      "cv_r2_mean": 0.9928,
+      "best_params": {
+        "subsample": 0.8,
+        "n_estimators": 350,
+        "max_depth": 3,
+        "learning_rate": 0.03,
+        "colsample_bytree": 0.8
+      }
+    }
+  },
+  "feature_importance": {
+    "task_completion_rate": 0.3893,
+    "milestone_completion_rate": 0.2764,
+    "pending_tasks": 0.2288,
+    "completed_milestones": 0.055,
+    "delayed_milestones": 0.0259,
+    "overdue_task_ratio": 0.0109,
+    "overdue_tasks": 0.0038,
+    "complexity_score": 0.0025,
+    "time_elapsed_ratio": 0.0014,
+    "completed_tasks": 0.001,
+    "budget_utilization": 0.0006,
+    "historical_velocity": 0.0005,
+    "planned_duration": 0.0005,
+    "elapsed_duration": 0.0004,
+    "total_tasks": 0.0004
+  },
+  "features_used": [
+    "total_tasks",
+    "completed_tasks",
+    "pending_tasks",
+    "overdue_tasks",
+    "total_milestones",
+    "completed_milestones",
+    "delayed_milestones",
+    "planned_duration",
+    "elapsed_duration",
+    "budget",
+    "budget_spent",
+    "budget_utilization",
+    "task_completion_rate",
+    "milestone_completion_rate",
+    "overdue_task_ratio",
+    "time_elapsed_ratio",
+    "resource_utilization",
+    "historical_velocity",
+    "complexity_score",
+    "project_type_Cybersecurity",
+    "project_type_Data & AI Platform",
+    "project_type_Enterprise ERP",
+    "project_type_Infrastructure & Cloud",
+    "project_type_Mobile Application",
+    "project_type_Software Development"
+  ]
+}

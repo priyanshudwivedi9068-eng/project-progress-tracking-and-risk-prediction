@@ -1,0 +1,49 @@
+{
+  "project_risk_raw": {
+    "kaggle_slug": "ka66ledata/project-management-risk-raw",
+    "file": "kaggle_project_risk_raw.csv",
+    "row_count": 4000,
+    "column_count": 51,
+    "risk_level_distribution": {
+      "Medium": 1396,
+      "High": 1036,
+      "Low": 806,
+      "Critical": 762
+    },
+    "project_type_distribution": {
+      "IT": 1381,
+      "Construction": 797,
+      "R&D": 588,
+      "Manufacturing": 418,
+      "Marketing": 418,
+      "Healthcare": 398
+    },
+    "missing_columns": {
+      "Tech_Environment_Stability": 2619,
+      "Change_Control_Maturity": 780,
+      "Risk_Management_Maturity": 791
+    },
+    "budget_usd_mean": 1143031.5,
+    "timeline_months_mean": 17.15
+  },
+  "enterprise_agile_sprint": {
+    "kaggle_slug": "revanthtambisetty/enterprise-agile-sprint-performance-delivery-risk",
+    "file": "kaggle_enterprise_agile_sprint_risk.csv",
+    "row_count": 15000,
+    "column_count": 38,
+    "sprint_outcome_distribution": {
+      "Failed": 8391,
+      "Successful": 6609
+    },
+    "industry_distribution": {
+      "Telecom": 2962,
+      "Manufacturing": 2962,
+      "Healthcare": 2775,
+      "Technology": 2418,
+      "Financial Services": 1972,
+      "Retail": 1911
+    },
+    "mean_completion_ratio": 0.7621,
+    "mean_delivery_risk_probability": 0.5585
+  }
+}
