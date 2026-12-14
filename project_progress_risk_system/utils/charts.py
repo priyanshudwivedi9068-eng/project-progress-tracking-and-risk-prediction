@@ -222,3 +222,129 @@ def chart_feature_importance(feature_importance: Dict[str, float], title: str = 
     )
     fig.update_layout(xaxis_title="Relative Importance", yaxis_title="")
     return _apply_layout(fig, title, height=380)
+
+
+def chart_pr_curves(models_dict: Dict[str, Dict[str, Any]], title: str = "Precision-Recall Curves") -> go.Figure:
+    """Overlay Precision-Recall curves for classification models."""
+    fig = go.Figure()
+    colors = [PALETTE["navy"], PALETTE["teal"], PALETTE["amber"], PALETTE["crimson"], PALETTE["slate"]]
+    for idx, (name, metrics) in enumerate(models_dict.items()):
+        pr = metrics.get("pr_curve")
+        if not pr:
+            continue
+        fig.add_trace(
+            go.Scatter(
+                x=pr["recall"],
+                y=pr["precision"],
+                mode="lines",
+                name=f"{name} (PR-AUC = {metrics.get('pr_auc', 0.0):.3f})",
+                line=dict(width=2.3, color=colors[idx % len(colors)]),
+            )
+        )
+    fig.update_layout(xaxis_title="Recall", yaxis_title="Precision", yaxis=dict(range=[0, 1.05]))
+    return _apply_layout(fig, title, height=360)
+
+
+def chart_calibration_curve(models_dict: Dict[str, Dict[str, Any]], title: str = "Probability Calibration") -> go.Figure:
+    """Reliability diagram comparing predicted probabilities against empirical positive rates."""
+    fig = go.Figure()
+    colors = [PALETTE["navy"], PALETTE["teal"], PALETTE["amber"], PALETTE["crimson"], PALETTE["slate"]]
+    for idx, (name, metrics) in enumerate(models_dict.items()):
+        cal = metrics.get("calibration_curve")
+        if not cal:
+            continue
+        fig.add_trace(
+            go.Scatter(
+                x=cal["prob_pred"],
+                y=cal["prob_true"],
+                mode="lines+markers",
+                name=f"{name} (Brier = {metrics.get('brier_score', 0.0):.3f})",
+                line=dict(width=2.0, color=colors[idx % len(colors)]),
+            )
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=[0, 1],
+            y=[0, 1],
+            mode="lines",
+            name="Perfect Calibration",
+            line=dict(dash="dash", color="#9CA3AF"),
+        )
+    )
+    fig.update_layout(xaxis_title="Mean Predicted Probability", yaxis_title="Observed Positive Rate")
+    return _apply_layout(fig, title, height=360)
+
+
+def chart_historical_progress(snapshots_df: pd.DataFrame) -> go.Figure:
+    """Plot actual progress, ML-estimated progress, and delay probability across snapshots."""
+    fig = go.Figure()
+    x_vals = snapshots_df["week_label"].where(snapshots_df["week_label"].astype(str).str.len() > 0, snapshots_df["snapshot_date"])
+    fig.add_trace(
+        go.Scatter(
+            x=x_vals,
+            y=snapshots_df["actual_progress"],
+            mode="lines+markers",
+            name="Actual Progress (%)",
+            line=dict(color=PALETTE["slate"], width=2.5),
+        )
+    )
+    if "estimated_progress" in snapshots_df.columns:
+        fig.add_trace(
+            go.Scatter(
+                x=x_vals,
+                y=snapshots_df["estimated_progress"],
+                mode="lines+markers",
+                name="ML-Estimated Progress (%)",
+                line=dict(color=PALETTE["navy"], width=2.5),
+            )
+        )
+    if "delay_probability" in snapshots_df.columns and snapshots_df["delay_probability"].notna().any():
+        fig.add_trace(
+            go.Scatter(
+                x=x_vals,
+                y=snapshots_df["delay_probability"].astype(float) * 100.0,
+                mode="lines+markers",
+                name="Delay Probability (%)",
+                line=dict(color=PALETTE["crimson"], width=2.2, dash="dot"),
+            )
+        )
+    fig.update_layout(yaxis=dict(range=[0, 105], title="Percentage (%)"), xaxis_title="Snapshot")
+    return _apply_layout(fig, "Historical Progress & Delay Probability Trajectory", height=360)
+
+
+def chart_what_if_comparison(orig: Dict[str, Any], sim: Dict[str, Any]) -> go.Figure:
+    """Grouped bar chart comparing Original vs Simulated ML forecasts."""
+    metrics = ["ML Estimated Progress (%)", "Delay Probability (%)", "Overall Risk Score (/100)"]
+    orig_vals = [orig["estimated_progress"], orig["delay_probability_pct"], orig["overall_risk_score"]]
+    sim_vals = [sim["estimated_progress"], sim["delay_probability_pct"], sim["overall_risk_score"]]
+    fig = go.Figure(
+        data=[
+            go.Bar(name="Original Baseline", x=metrics, y=orig_vals, marker_color=PALETTE["slate"]),
+            go.Bar(name="Simulated Scenario", x=metrics, y=sim_vals, marker_color=PALETTE["teal"]),
+        ]
+    )
+    fig.update_layout(barmode="group", yaxis=dict(range=[0, 110], title="Value"))
+    return _apply_layout(fig, "Baseline vs What-If Scenario Comparison", height=340)
+
+
+def chart_drift_psi(drift_rows: List[Dict[str, Any]]) -> go.Figure:
+    """Bar chart of Population Stability Index (PSI) per feature with drift thresholds."""
+    df = pd.DataFrame(drift_rows)
+    colors = [
+        PALETTE["crimson"] if s == "Significant Drift" else (PALETTE["amber"] if s == "Moderate Shift" else PALETTE["teal"])
+        for s in df["status"]
+    ]
+    fig = go.Figure(
+        go.Bar(
+            x=df["psi"],
+            y=df["feature"],
+            orientation="h",
+            marker_color=colors,
+            text=[f"{v:.3f}" for v in df["psi"]],
+            textposition="outside",
+        )
+    )
+    fig.add_vline(x=0.10, line_dash="dot", line_color=PALETTE["amber"], annotation_text="Moderate (0.10)")
+    fig.add_vline(x=0.25, line_dash="dash", line_color=PALETTE["crimson"], annotation_text="Significant (0.25)")
+    fig.update_layout(xaxis_title="PSI Score", yaxis_title="")
+    return _apply_layout(fig, "Feature Distribution Drift (PSI)", height=420)

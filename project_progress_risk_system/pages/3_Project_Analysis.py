@@ -7,6 +7,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from database.db import list_projects
+from reporting.pdf_report import generate_project_pdf_report
+from services.historical_service import compute_historical_analytics
 from services.prediction_service import run_and_persist_project_analysis
 from services.project_service import get_project_full_detail
 from utils.helpers import format_currency, safe_divide
@@ -28,7 +30,7 @@ project_map = {f"#{p['id']} — {p['name']}": p["id"] for p in projects}
 selected_label = st.selectbox("Select Project", options=list(project_map.keys()))
 selected_id = project_map[selected_label]
 
-col_btn, _ = st.columns([1, 4])
+col_btn, col_dl, _ = st.columns([1.2, 1.4, 2.4])
 with col_btn:
     if st.button("Refresh ML Progress Prediction", type="secondary"):
         run_and_persist_project_analysis(selected_id)
@@ -36,6 +38,16 @@ with col_btn:
         st.rerun()
 
 detail = get_project_full_detail(selected_id)
+with col_dl:
+    if detail and detail.get("prediction"):
+        hist = compute_historical_analytics(selected_id)
+        pdf_bytes = generate_project_pdf_report(detail, historical_analytics=hist)
+        st.download_button(
+            "Download Executive PDF Report",
+            data=pdf_bytes,
+            file_name=f"project_{selected_id}_executive_report.pdf",
+            mime="application/pdf",
+        )
 if not detail:
     st.error("Project record could not be loaded.")
     st.stop()

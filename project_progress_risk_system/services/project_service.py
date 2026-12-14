@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from config import DATABASE_PATH
 from database import db
+from services.historical_service import record_snapshot_from_current_state
 from services.prediction_service import build_ml_input_from_db, run_and_persist_project_analysis
 from utils.helpers import compute_duration_days, safe_divide
 from utils.validators import validate_project_payload
@@ -43,10 +44,14 @@ def save_new_project_with_items(
             page_count=int(document_meta.get("page_count", 0)),
             is_scanned=bool(document_meta.get("is_scanned", False)),
             warnings=list(document_meta.get("warnings", [])),
+            extraction_confidence=float(document_meta.get("extraction_confidence", 1.0)),
+            uploaded_by=document_meta.get("uploaded_by"),
             db_path=db_path,
         )
 
     analysis = run_and_persist_project_analysis(project_id, db_path=db_path)
+    if analysis.get("success"):
+        record_snapshot_from_current_state(project_id, week_label="Week 1 (Initial)", db_path=db_path)
     return True, {"project_id": project_id, "analysis": analysis}
 
 
@@ -83,22 +88,24 @@ def update_project_and_reanalyze(
 
 
 def get_project_full_detail(project_id: int, db_path: Path = DATABASE_PATH) -> Optional[Dict[str, Any]]:
-    """Load complete project bundle: project metadata, tasks, milestones, docs, latest prediction & risk."""
+    """Load complete project bundle: metadata, tasks, milestones, snapshots, docs, prediction & risk."""
     db.init_db(db_path=db_path)
     project = db.get_project(project_id, db_path=db_path)
     if not project:
         return None
     tasks = db.get_project_tasks(project_id, db_path=db_path)
     milestones = db.get_project_milestones(project_id, db_path=db_path)
+    snapshots = db.get_project_snapshots(project_id, db_path=db_path)
     documents = db.get_project_documents(project_id, db_path=db_path)
     prediction = db.get_latest_prediction(project_id, db_path=db_path)
     risk_analysis = db.get_latest_risk_analysis(project_id, db_path=db_path)
-    live_metrics = build_ml_input_from_db(project, tasks, milestones)
+    live_metrics = build_ml_input_from_db(project, tasks, milestones, snapshots=snapshots)
 
     return {
         "project": project,
         "tasks": tasks,
         "milestones": milestones,
+        "snapshots": snapshots,
         "documents": documents,
         "prediction": prediction,
         "risk_analysis": risk_analysis,

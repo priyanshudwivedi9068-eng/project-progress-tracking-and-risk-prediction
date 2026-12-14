@@ -49,12 +49,16 @@ class ExtractedProjectEntities:
     budget_spent: Optional[float] = None
     resource_info: Optional[str] = None
     resource_utilization: Optional[float] = None
+    reported_completion_pct: Optional[float] = None
+    project_status_label: Optional[str] = None
     tasks: List[Dict[str, Any]] = field(default_factory=list)
     milestones: List[Dict[str, Any]] = field(default_factory=list)
     dates_found: List[str] = field(default_factory=list)
     monetary_values_found: List[float] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
     confidence_notes: Dict[str, str] = field(default_factory=dict)
+    field_confidence: Dict[str, float] = field(default_factory=dict)
+    overall_confidence: float = 0.0
 
 
 def _parse_money_match(match: re.Match[str]) -> Optional[float]:
@@ -266,12 +270,24 @@ def _parse_items_from_block(block_text: str, is_milestone: bool = False) -> List
             continue
         seen_titles.add(key)
 
+        dep_match = re.search(
+            r"(?:depends\s+on|blocked\s+by|after|dependencies?)\s*[:\-]\s*([A-Za-z0-9\-_,\s]+)",
+            desc,
+            flags=re.IGNORECASE,
+        )
+        dependencies = (
+            [d.strip() for d in dep_match.group(1).split(",") if d.strip()][:5]
+            if dep_match
+            else []
+        )
+
         items.append(
             {
                 "title": title,
                 "description": desc,
                 "deadline": dates[-1] if dates else None,
                 "status": status,
+                "dependencies": dependencies,
             }
         )
     return items
@@ -376,7 +392,7 @@ def extract_project_entities(
         if vals:
             result.budget_spent = vals[0]
 
-    # 7. Resource Information
+    # 7. Resource Information, Reported Completion %, & Project Status
     res_raw = _extract_labeled_field(
         cleaned_text,
         ["Resource Utilization", "Team Utilization", "Allocation"],
@@ -391,6 +407,20 @@ def extract_project_entities(
             pct_m = re.search(r"utilization\s*(?:is|at|:)?\s*(\d{1,3}(?:\.\d+)?)\s*%", sections["resources"], re.I)
             if pct_m:
                 result.resource_utilization = round(float(pct_m.group(1)) / 100.0, 3)
+
+    comp_raw = _extract_labeled_field(
+        cleaned_text,
+        ["Completion Percentage", "Overall Progress", "Completion", "Progress"],
+    )
+    if comp_raw:
+        pct_m = re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", comp_raw)
+        if pct_m:
+            result.reported_completion_pct = round(min(100.0, max(0.0, float(pct_m.group(1)))), 2)
+
+    result.project_status_label = _extract_labeled_field(
+        cleaned_text,
+        ["Project Status", "Overall Status", "Current Status", "Status"],
+    )
 
     # 8. Tasks Extraction
     if "tasks" in sections:
@@ -449,5 +479,18 @@ def extract_project_entities(
         result.warnings.append("No tasks were extracted from the document. Please add tasks manually.")
     if not result.milestones:
         result.warnings.append("No milestones were extracted from the document.")
+
+    # 11. Per-field Confidence Scoring (0.0 - 1.0)
+    fc: Dict[str, float] = {}
+    fc["project_name"] = 0.95 if (result.project_name and "project_name" not in result.confidence_notes) else (0.60 if result.project_name else 0.0)
+    fc["project_manager"] = 0.90 if (result.project_manager and "project_manager" not in result.confidence_notes) else (0.55 if result.project_manager else 0.0)
+    fc["start_date"] = 0.95 if result.start_date else 0.0
+    fc["deadline"] = 0.95 if result.deadline else 0.0
+    fc["budget"] = 0.95 if (result.budget is not None and "budget" not in result.confidence_notes) else (0.65 if result.budget is not None else 0.0)
+    fc["tasks"] = 0.92 if (result.tasks and "tasks" not in result.confidence_notes) else (0.60 if result.tasks else 0.0)
+    fc["milestones"] = 0.90 if result.milestones else 0.0
+    fc["resource_utilization"] = 0.90 if result.resource_utilization is not None else 0.0
+    result.field_confidence = fc
+    result.overall_confidence = round(sum(fc.values()) / max(len(fc), 1), 2)
 
     return result

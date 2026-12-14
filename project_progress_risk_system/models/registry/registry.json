@@ -1,0 +1,138 @@
+{
+  "progress_predictor": [
+    {
+      "model_name": "progress_predictor",
+      "version": "2.0.0",
+      "algorithm": "LightGBM Regressor",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "progress_model.pkl",
+      "metrics": {
+        "mae": 11.5697,
+        "rmse": 15.138,
+        "r2": 0.4851,
+        "group_cv_r2_mean": 0.5286,
+        "group_cv_mae_mean": 12.5621
+      },
+      "registered_at": "2026-12-14T17:23:06.060502+00:00"
+    },
+    {
+      "model_name": "progress_predictor",
+      "version": "2.0.0",
+      "algorithm": "XGBoost Regressor",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "progress_model.pkl",
+      "metrics": {
+        "mae": 11.6383,
+        "rmse": 15.195,
+        "r2": 0.4813,
+        "group_cv_r2_mean": 0.5349,
+        "group_cv_mae_mean": 12.5134
+      },
+      "registered_at": "2026-12-14T17:30:06.142587+00:00"
+    },
+    {
+      "model_name": "progress_predictor",
+      "version": "2.0.0",
+      "algorithm": "XGBoost Regressor",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "progress_model.pkl",
+      "metrics": {
+        "mae": 11.7467,
+        "rmse": 15.2246,
+        "r2": 0.4792,
+        "group_cv_r2_mean": 0.5388,
+        "group_cv_mae_mean": 12.4948
+      },
+      "registered_at": "2026-12-14T17:37:01.531701+00:00"
+    }
+  ],
+  "delay_predictor": [
+    {
+      "model_name": "delay_predictor",
+      "version": "2.0.0",
+      "algorithm": "Random Forest Classifier",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "delay_model.pkl",
+      "metrics": {
+        "threshold": 0.28,
+        "accuracy": 0.6435,
+        "precision": 0.5312,
+        "recall": 0.8842,
+        "f1": 0.6637,
+        "roc_auc": 0.7934,
+        "pr_auc": 0.7197,
+        "brier_score": 0.1833,
+        "confusion_matrix": [
+          [
+            437,
+            465
+          ],
+          [
+            69,
+            527
+          ]
+        ],
+        "group_cv_roc_auc": 0.7608
+      },
+      "registered_at": "2026-12-14T17:24:19.332312+00:00"
+    },
+    {
+      "model_name": "delay_predictor",
+      "version": "2.0.0",
+      "algorithm": "Random Forest Classifier",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "delay_model.pkl",
+      "metrics": {
+        "threshold": 0.25,
+        "accuracy": 0.5961,
+        "precision": 0.4959,
+        "recall": 0.9144,
+        "f1": 0.6431,
+        "roc_auc": 0.7805,
+        "pr_auc": 0.6695,
+        "brier_score": 0.1871,
+        "confusion_matrix": [
+          [
+            348,
+            554
+          ],
+          [
+            51,
+            545
+          ]
+        ],
+        "group_cv_roc_auc": 0.7315
+      },
+      "registered_at": "2026-12-14T17:31:20.940664+00:00"
+    },
+    {
+      "model_name": "delay_predictor",
+      "version": "2.0.0",
+      "algorithm": "XGBoost Classifier",
+      "dataset_source": "ma-pmo/jira-sprint-delivery (real-world)",
+      "artifact_path": "delay_model.pkl",
+      "metrics": {
+        "threshold": 0.26,
+        "accuracy": 0.729,
+        "precision": 0.714,
+        "recall": 0.9701,
+        "f1": 0.8226,
+        "roc_auc": 0.8292,
+        "pr_auc": 0.8949,
+        "brier_score": 0.1575,
+        "confusion_matrix": [
+          [
+            151,
+            377
+          ],
+          [
+            29,
+            941
+          ]
+        ],
+        "group_cv_roc_auc": 0.8022
+      },
+      "registered_at": "2026-12-14T17:38:09.353449+00:00"
+    }
+  ]
+}

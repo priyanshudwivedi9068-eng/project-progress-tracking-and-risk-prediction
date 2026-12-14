@@ -1,0 +1,48 @@
+{
+  "jira_sprint_snapshots": {
+    "source": "ma-pmo/jira-sprint-delivery (Zenodo Public Jira 10.5281/zenodo.15719919)",
+    "license": "CC-BY-4.0",
+    "is_real_world": true,
+    "total_sprints": 4894,
+    "train_sprints": 3396,
+    "test_sprints": 1498,
+    "unique_boards": 292,
+    "collections": {
+      "MongoDB": 1671,
+      "RedHat": 1574,
+      "Jira": 367,
+      "Qt": 358,
+      "Apache": 279,
+      "Hyperledger": 267,
+      "MariaDB": 245,
+      "Spring": 85,
+      "Sonatype": 48
+    },
+    "train_date_range": [
+      "2012-02-28",
+      "2020-05-29"
+    ],
+    "test_date_range": [
+      "2020-05-29",
+      "2021-12-21"
+    ],
+    "missed_deadline_rate": 0.4078,
+    "delivery_at_risk_rate": 0.6003,
+    "mean_final_completion_pct": 40.74
+  },
+  "sip_commercial_tasks": {
+    "source": "Derek-Jones/Software-estimation-datasets/SiP",
+    "is_real_world": true,
+    "total_tasks": 12299,
+    "unique_projects": 20,
+    "effort_overrun_rate": 0.3814,
+    "median_hours_estimate": 3.0,
+    "median_hours_actual": 3.0
+  },
+  "jira_project_flow": {
+    "source": "ma-pmo/jira-project-flow",
+    "license": "CC-BY-4.0",
+    "is_real_world": true,
+    "total_projects": 590
+  }
+}
