@@ -1,0 +1,37 @@
+name: Project Intelligence Platform CI
+
+on:
+  push:
+    branches: [ main, "upgrade/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: project_progress_risk_system
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: project_progress_risk_system/requirements.txt
+
+      - name: Install dependencies and NLTK corpora
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -c "import nltk; [nltk.download(p, quiet=True) for p in ('punkt', 'punkt_tab', 'stopwords', 'averaged_perceptron_tagger', 'averaged_perceptron_tagger_eng')]"
+
+      - name: Run automated pytest suite
+        run: pytest -v
+
+      - name: Verify Streamlit pages import cleanly
+        run: |
+          python -c "from streamlit.testing.v1 import AppTest; [AppTest.from_file(p, default_timeout=25).run() for p in ('app.py', 'pages/1_Dashboard.py', 'pages/5_Model_Performance.py', 'pages/7_Historical_Trends.py', 'pages/8_What_If_Simulation.py', 'pages/9_Reports.py', 'pages/10_Settings_and_Users.py')]"

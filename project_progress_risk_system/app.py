@@ -90,6 +90,16 @@ with c3:
     st.page_link("pages/4_Risk_Prediction.py", label="Run Risk & SHAP Analysis", icon="🛡️", width="stretch")
     st.page_link("pages/6_Project_Management.py", label="Manage Projects & Tasks", icon="🗂️", width="stretch")
 
+q_nav1, q_nav2, q_nav3, q_nav4 = st.columns(4)
+with q_nav1:
+    st.page_link("pages/7_Historical_Trends.py", label="Historical Trends", icon="📉", width="stretch")
+with q_nav2:
+    st.page_link("pages/8_What_If_Simulation.py", label="What-If Simulator", icon="🎛️", width="stretch")
+with q_nav3:
+    st.page_link("pages/9_Reports.py", label="Executive PDF Reports", icon="📑", width="stretch")
+with q_nav4:
+    st.page_link("pages/10_Settings_and_Users.py", label="Users, RBAC & Audit", icon="⚙️", width="stretch")
+
 st.divider()
 
 if summary["total_projects"] == 0:

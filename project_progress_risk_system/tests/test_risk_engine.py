@@ -31,7 +31,7 @@ def test_high_risk_project_analysis_explains_and_recommends() -> None:
         "Budget Risk",
         "Task Completion Risk",
         "Milestone Risk",
-        "Performance Risk",
+        "Resource Risk",
     }
     assert len(report["contributing_factors"]) >= 3
     assert len(report["recommendations"]) >= 3
@@ -39,7 +39,8 @@ def test_high_risk_project_analysis_explains_and_recommends() -> None:
     assert "Task Completion Risk" in areas
     assert "Budget Risk" in areas
     assert "Milestone Risk" in areas
-    assert "delay classifier" in report["explanation"].lower()
+    assert "ml model:" in report["explanation"].lower()
+    assert "rule-based domain engine" in report["explanation"].lower()
 
 
 def test_low_risk_project_analysis() -> None:

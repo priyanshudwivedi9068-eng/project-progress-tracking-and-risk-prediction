@@ -63,6 +63,19 @@ if not doc_out.pdf_result.is_valid:
 if doc_out.warnings:
     st.warning("**Extraction Warnings (please review & complete missing fields):**\n\n" + "\n".join(f"- {w}" for w in doc_out.warnings))
 
+# Confidence meter & per-field extraction quality
+overall_conf = float(getattr(doc_out.entities, "overall_confidence", 0.0))
+fc = getattr(doc_out.entities, "field_confidence", {})
+c_conf1, c_conf2 = st.columns([1, 2.5])
+with c_conf1:
+    st.metric("Overall Extraction Confidence", f"{overall_conf * 100:.0f}%")
+with c_conf2:
+    if fc:
+        conf_df = pd.DataFrame(
+            [{"Field": k.replace("_", " ").title(), "Confidence": f"{v * 100:.0f}%"} for k, v in fc.items()]
+        )
+        st.dataframe(conf_df.T, width="stretch")
+
 with st.expander("Document Preview & Detected Sections", expanded=False):
     st.caption(
         f"Pages: {doc_out.pdf_result.page_count} | Scanned suspected: {doc_out.pdf_result.is_scanned_suspected} | "
@@ -118,7 +131,11 @@ with st.form("validate_extracted_project_form"):
     st.markdown("**Extracted Tasks (add, edit, or delete rows before saving)**")
     tasks_init = doc_out.tasks_df.copy()
     if tasks_init.empty:
-        tasks_init = pd.DataFrame([{"title": "", "description": "", "deadline": "", "status": "Not Started"}])
+        tasks_init = pd.DataFrame([{"title": "", "description": "", "deadline": "", "status": "Not Started", "dependencies": []}])
+    if "dependencies" in tasks_init.columns:
+        tasks_init["dependencies"] = tasks_init["dependencies"].apply(lambda x: ", ".join(x) if isinstance(x, list) else str(x or ""))
+    else:
+        tasks_init["dependencies"] = ""
     edited_tasks_df = st.data_editor(
         tasks_init,
         num_rows="dynamic",
@@ -128,6 +145,7 @@ with st.form("validate_extracted_project_form"):
             "description": st.column_config.TextColumn("Description"),
             "deadline": st.column_config.TextColumn("Deadline (YYYY-MM-DD)"),
             "status": st.column_config.SelectboxColumn("Status", options=TASK_STATUSES, default="Not Started"),
+            "dependencies": st.column_config.TextColumn("Dependencies"),
         },
         key="upload_tasks_editor",
     )
@@ -187,6 +205,7 @@ if submitted:
             page_count=doc_out.pdf_result.page_count,
             is_scanned=doc_out.pdf_result.is_scanned_suspected,
             warnings=doc_out.warnings,
+            extraction_confidence=overall_conf,
         )
         if not ok:
             for err in result.get("errors", []):

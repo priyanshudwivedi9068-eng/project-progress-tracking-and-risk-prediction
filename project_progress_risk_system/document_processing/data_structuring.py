@@ -15,7 +15,7 @@ from document_processing.text_cleaner import clean_text, split_into_sections
 from utils.helpers import compute_duration_days, parse_date_safe
 
 
-TASK_COLUMNS = ["title", "description", "deadline", "status"]
+TASK_COLUMNS = ["title", "description", "deadline", "status", "dependencies"]
 MILESTONE_COLUMNS = ["title", "description", "deadline", "status"]
 
 
@@ -71,6 +71,9 @@ def summarize_project_metrics(
         "budget_spent": entities.budget_spent,
         "resource_info": entities.resource_info or "",
         "resource_utilization": entities.resource_utilization,
+        "reported_completion_pct": entities.reported_completion_pct,
+        "extraction_confidence": entities.overall_confidence,
+        "field_confidence": entities.field_confidence,
         "total_tasks": total_tasks,
         "completed_tasks": completed_tasks,
         "pending_tasks": pending_tasks,

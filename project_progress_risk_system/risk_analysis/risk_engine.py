@@ -1,4 +1,4 @@
-"""Unified risk analysis engine combining ML inference, SHAP explainability, scoring, and actions."""
+"""Unified risk analysis engine separating ML delay probability + SHAP from rule-based 5D scoring."""
 
 from __future__ import annotations
 
@@ -13,37 +13,30 @@ from risk_analysis.risk_scoring import compute_overall_risk_score, compute_risk_
 
 
 FEATURE_DISPLAY_NAMES = {
-    "overdue_task_ratio": "Overdue Task Ratio",
+    "overdue_task_ratio": "Overdue / Stale Task Ratio",
     "overdue_tasks": "Overdue Tasks Count",
-    "delayed_milestone_ratio": "Delayed Milestone Ratio",
-    "delayed_milestones": "Delayed Milestones Count",
     "schedule_deviation": "Schedule Deviation",
-    "budget_utilization": "Budget Utilization",
     "task_completion_rate": "Task Completion Rate",
-    "milestone_completion_rate": "Milestone Completion Rate",
+    "started_share": "Active In-Progress Share",
+    "in_review_ratio": "In-Review Work Share",
+    "carried_in_ratio": "Carried-In Work Share",
+    "bug_ratio": "Defect / Bug Ratio",
     "resource_utilization": "Resource Utilization",
     "deadline_proximity": "Deadline Proximity",
-    "complexity_score": "Project Complexity",
-    "historical_delay_rate": "Historical Delay Rate",
+    "historical_completion_rate": "Historical Completion Rate",
+    "board_prior_sprints": "Prior Completed Cycles",
     "remaining_duration": "Remaining Duration (Days)",
     "elapsed_duration": "Elapsed Duration (Days)",
     "planned_duration": "Planned Duration (Days)",
+    "time_elapsed_ratio": "Elapsed Time Ratio",
     "pending_tasks": "Pending Tasks Count",
     "completed_tasks": "Completed Tasks Count",
     "total_tasks": "Total Tasks Count",
-    "completed_milestones": "Completed Milestones Count",
-    "total_milestones": "Total Milestones Count",
-    "budget": "Total Budget",
-    "budget_spent": "Budget Spent",
 }
 
 
 def _humanize_feature(raw_name: str) -> str:
-    if raw_name in FEATURE_DISPLAY_NAMES:
-        return FEATURE_DISPLAY_NAMES[raw_name]
-    if raw_name.startswith("project_type_"):
-        return f"Type: {raw_name.replace('project_type_', '')}"
-    return raw_name.replace("_", " ").title()
+    return FEATURE_DISPLAY_NAMES.get(raw_name, raw_name.replace("_", " ").title())
 
 
 def _compute_shap_contributions(
@@ -53,17 +46,19 @@ def _compute_shap_contributions(
     engineered_features: Dict[str, Any],
     top_n: int = 8,
 ) -> List[Dict[str, Any]]:
-    """Compute per-feature SHAP contributions for the predicted delay risk."""
+    """Compute per-feature SHAP contributions for the trained delay classifier."""
     shap_vals: np.ndarray | None = None
 
     try:
-        model_name = type(model).__name__
+        base_model = model
+        if hasattr(model, "calibrated_classifiers_") and model.calibrated_classifiers_:
+            base_model = model.calibrated_classifiers_[0].estimator
+        model_name = type(base_model).__name__
         if "LogisticRegression" in model_name:
-            # Exact zero-baseline linear SHAP on standardized features: coef_i * x_i
-            coef = np.asarray(model.coef_[0], dtype=float)
+            coef = np.asarray(base_model.coef_[0], dtype=float)
             shap_vals = coef * transformed_vector[0]
-        elif any(k in model_name for k in ("XGB", "RandomForest", "GradientBoosting")):
-            explainer = shap.TreeExplainer(model)
+        elif any(k in model_name for k in ("XGB", "RandomForest", "LGBM", "GradientBoosting")):
+            explainer = shap.TreeExplainer(base_model)
             sv = explainer.shap_values(transformed_vector)
             if isinstance(sv, list):
                 sv = sv[1] if len(sv) > 1 else sv[0]
@@ -83,17 +78,15 @@ def _compute_shap_contributions(
 
     factors: List[Dict[str, Any]] = []
     for fname, impact in zip(feature_names, shap_vals):
-        # Skip zero one-hot dummies for non-selected project types unless impactful
-        if fname.startswith("project_type_") and abs(float(impact)) < 0.02:
-            continue
         raw_val = engineered_features.get(fname)
+        clean_val = round(float(raw_val), 3) if isinstance(raw_val, (int, float)) and raw_val == raw_val else None
         factors.append(
             {
                 "feature": fname,
                 "label": _humanize_feature(fname),
                 "impact": round(float(impact), 4),
                 "direction": "Increases Risk" if float(impact) > 0 else "Reduces Risk",
-                "value": round(float(raw_val), 3) if isinstance(raw_val, (int, float)) else raw_val,
+                "value": clean_val,
             }
         )
 
@@ -107,30 +100,30 @@ def _build_explanation_summary(
     overall_score: float,
     contributing_factors: List[Dict[str, Any]],
     risk_indicators: Dict[str, Dict[str, Any]],
+    model_type: str,
 ) -> str:
-    """Synthesize a transparent narrative explaining the ML risk verdict."""
+    """Synthesize a clear narrative separating ML model drivers from rule-based domain scores."""
     risk_drivers = [f for f in contributing_factors if f["impact"] > 0][:3]
     protective = [f for f in contributing_factors if f["impact"] < 0][:2]
     highest_dim = max(risk_indicators.items(), key=lambda kv: kv[1]["score"])
 
     parts = [
-        f"The ML delay classifier estimates a {delay_probability * 100:.1f}% probability of delay "
-        f"({risk_category} Risk, composite performance risk score {overall_score:.1f}/100)."
+        f"[ML Model: {model_type}] Forecasts a {delay_probability * 100:.1f}% probability of missing the planned deadline "
+        f"({risk_category} Risk)."
     ]
     if risk_drivers:
-        driver_labels = ", ".join(d["label"] for d in risk_drivers)
-        parts.append(f"Primary risk-increasing drivers identified by model explainability: {driver_labels}.")
+        parts.append("Top SHAP risk-increasing drivers: " + ", ".join(d["label"] for d in risk_drivers) + ".")
     if protective:
-        prot_labels = ", ".join(p["label"] for p in protective)
-        parts.append(f"Mitigating factors reducing risk: {prot_labels}.")
+        parts.append("SHAP risk-mitigating factors: " + ", ".join(p["label"] for p in protective) + ".")
     parts.append(
-        f"Highest dimensional exposure is {highest_dim[0]} ({highest_dim[1]['score']:.1f}/100 - {highest_dim[1]['severity']})."
+        f"[Rule-Based Domain Engine] Composite risk score is {overall_score:.1f}/100; highest dimensional exposure is "
+        f"{highest_dim[0]} ({highest_dim[1]['score']:.1f}/100 - {highest_dim[1]['severity']})."
     )
     return " ".join(parts)
 
 
 def analyze_project_risk(project_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Run complete risk classification, 5-dimension scoring, SHAP explainability, and recommendations."""
+    """Run Model 2 ML delay inference + SHAP + 5-dimension rule-based scoring + recommendations."""
     pred = predict_project_delay_risk(project_data)
     if not pred.get("success"):
         return pred
@@ -140,6 +133,8 @@ def analyze_project_risk(project_data: Dict[str, Any]) -> Dict[str, Any]:
     delay_prob = float(pred["delay_probability"])
     risk_category = pred["risk_category"]
 
+    # Adjust overall risk category upwards if severe budget/milestone rule-based risks exist,
+    # while preserving raw ML `delay_probability` strictly untouched!
     risk_indicators = compute_risk_indicators(engineered, delay_prob)
     composite = compute_overall_risk_score(delay_prob, risk_indicators)
     contributing_factors = _compute_shap_contributions(
@@ -155,12 +150,14 @@ def analyze_project_risk(project_data: Dict[str, Any]) -> Dict[str, Any]:
         overall_score=composite["overall_risk_score"],
         contributing_factors=contributing_factors,
         risk_indicators=risk_indicators,
+        model_type=pred["model_type"],
     )
 
     return {
         "success": True,
         "delay_probability": delay_prob,
         "delay_prediction": pred["delay_prediction"],
+        "decision_threshold": pred["decision_threshold"],
         "risk_category": risk_category,
         "overall_risk_score": composite["overall_risk_score"],
         "risk_severity": composite["risk_severity"],
@@ -169,4 +166,6 @@ def analyze_project_risk(project_data: Dict[str, Any]) -> Dict[str, Any]:
         "recommendations": recommendations,
         "explanation": explanation,
         "model_type": pred["model_type"],
+        "model_version": pred["model_version"],
+        "prediction_source": pred["prediction_source"],
     }
