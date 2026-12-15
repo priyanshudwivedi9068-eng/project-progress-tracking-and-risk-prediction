@@ -36,13 +36,13 @@ summary = get_portfolio_dashboard_summary()
 # Portfolio KPIs
 col1, col2, col3, col4 = st.columns(4)
 with col1:
-    render_kpi_card("Tracked Projects", str(summary["total_projects"]), "Stored in SQLite database")
+    render_kpi_card("Tracked Projects", str(summary["total_projects"]), "Stored in SQLite database", accent="navy")
 with col2:
-    render_kpi_card("Avg ML Progress", f"{summary['avg_progress']:.1f}%", "Estimated completion")
+    render_kpi_card("Avg ML Progress", f"{summary['avg_progress']:.1f}%", "Estimated completion", accent="teal")
 with col3:
-    render_kpi_card("Projects At Risk", str(summary["at_risk_projects"]), "Medium / High risk exposure")
+    render_kpi_card("Projects At Risk", str(summary["at_risk_projects"]), "Medium / High risk exposure", accent="coral")
 with col4:
-    render_kpi_card("Budget Utilization", f"{summary['overall_budget_utilization']:.1f}%", "Across active portfolio")
+    render_kpi_card("Budget Utilization", f"{summary['overall_budget_utilization']:.1f}%", "Across active portfolio", accent="amber")
 
 # Primary Navigation & Action Cards
 st.markdown('<div class="pm-section-title">Choose a Task or Open a Workspace</div>', unsafe_allow_html=True)
@@ -51,8 +51,8 @@ c1, c2, c3 = st.columns(3)
 with c1:
     st.markdown(
         """
-        <div class="pm-card">
-            <strong>1. Document Intelligence</strong><br/>
+        <div class="pm-card" style="border-left: 4px solid #2E5A88; background: linear-gradient(135deg, #F6F9FD 0%, #FFFFFF 100%);">
+            <strong style="color:#1E3A5F;">1. Document Intelligence</strong><br/>
             Upload a project PDF (proposal, schedule, budget, or status report). PyMuPDF + NLP extracts
             tasks, milestones, dates, and budgets for your review.
         </div>
@@ -65,8 +65,8 @@ with c1:
 with c2:
     st.markdown(
         """
-        <div class="pm-card">
-            <strong>2. Dual ML Progress & Forecasting</strong><br/>
+        <div class="pm-card" style="border-left: 4px solid #0F766E; background: linear-gradient(135deg, #F2FAF8 0%, #FFFFFF 100%);">
+            <strong style="color:#0F766E;">2. Dual ML Progress &amp; Forecasting</strong><br/>
             Compare deterministic task completion against ML-estimated progress, expected remaining work,
             and projected completion dates.
         </div>
@@ -79,8 +79,8 @@ with c2:
 with c3:
     st.markdown(
         """
-        <div class="pm-card">
-            <strong>3. Risk Engine & Task Management</strong><br/>
+        <div class="pm-card" style="border-left: 4px solid #D97706; background: linear-gradient(135deg, #FFFBF2 0%, #FFFFFF 100%);">
+            <strong style="color:#92400E;">3. Risk Engine &amp; Task Management</strong><br/>
             Inspect delay probability, SHAP contributing factors, corrective actions, or update project
             tasks and milestones.
         </div>
