@@ -19,17 +19,18 @@ apply_page_theme(
     "Extract project metadata, tasks, milestones, budgets, and deadlines from PDF reports with human-in-the-loop validation.",
 )
 
-# Provide sample PDF download for quick testing
+# Provide all 10 sample PDFs for download & quick testing
 sample_paths = ensure_sample_pdf_files()
-with st.expander("Need a sample PDF to test extraction? Download one here"):
-    cols = st.columns(len(sample_paths))
-    for col, spath in zip(cols, sample_paths):
-        with col:
+with st.expander(f"Sample Test PDFs ({len(sample_paths)} realistic project reports ready to download & test)"):
+    cols = st.columns(2)
+    for idx, spath in enumerate(sample_paths):
+        with cols[idx % 2]:
             st.download_button(
                 label=f"Download {spath.name}",
                 data=spath.read_bytes(),
                 file_name=spath.name,
                 mime="application/pdf",
+                key=f"dl_sample_{idx}",
             )
 
 up_col1, up_col2 = st.columns([3, 1])
